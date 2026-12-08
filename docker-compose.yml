@@ -17,7 +17,7 @@ services:
 
   # ── bConnect Mock Server ──────────────────────────────────
   bconnect-mock:
-    image: ${MOCK_IMAGE:-ghcr.io/baramundisoftware/bconnect-mock:0.3.2}
+    image: ${MOCK_IMAGE:-ghcr.io/baramundisoftware/bconnect-mock:0.13.0}
     container_name: c2g-mock
     ports:
       - "${MOCK_HOST_PORT:-3433}:3433"
@@ -42,13 +42,17 @@ services:
 
   # ── MCP Gateway (13 bConnect MCP-Server) ──────────────────
   mcp-gateway:
-    image: ${GATEWAY_IMAGE:-ghcr.io/baramundisoftware/bconnect-mcp-gateway:26.1.7}
+    image: ${GATEWAY_IMAGE:-ghcr.io/baramundisoftware/bconnect-mcp-gateway:26.2.0}
     container_name: c2g-gateway
     ports:
       - "${GATEWAY_HOST_PORT:-3001}:3001"
     environment:
       MCP_GATEWAY_PORT: "3001"
       MCP_GATEWAY_BIND: "0.0.0.0"
+      # Gateway >=26.1.9 answers only requests addressed to localhost,
+      # 127.0.0.1, [::1] or a name listed here (else 403). n8n reaches it
+      # as http://mcp-gateway:3001, so the service name must be listed.
+      MCP_GATEWAY_ALLOWED_HOSTS: "mcp-gateway"
       # Gateway >=26.1.x refuses a non-loopback bind unless this asserts a
       # proxy/trusted network is in front. In this challenge the gateway is
       # only reachable on the internal compose network (demo/dev), so we
@@ -58,7 +62,14 @@ services:
       BCONNECT_USERNAME: ${BCONNECT_USERNAME:-mockuser}
       BCONNECT_PASSWORD: ${BCONNECT_PASSWORD:-mockpass}
       BCONNECT_API_KEY: ${BCONNECT_API_KEY:-}
-      BCONNECT_SKIP_CONNECTIVITY_CHECK: "true"
+      # Gateway >=26.2.0 refuses an http:// base URL to another host unless
+      # this opts in. The mock only speaks http on the internal network;
+      # a real bMS is reached via https://, where this has no effect.
+      BCONNECT_ALLOW_INSECURE_HTTP: "true"
+      # The gateway reads the bMS release from bConnect at startup (the mock
+      # answers 26R1). This is only the fallback if detection fails; the
+      # gateway's own default would be 26R2.
+      BCONNECT_RELEASE: ${BCONNECT_RELEASE:-26R1}
       BCONNECT_AUDIT_LEVEL: "none"
       NODE_TLS_REJECT_UNAUTHORIZED: "0"
     depends_on:

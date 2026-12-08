@@ -11,7 +11,7 @@ Nutze dazu die baramundi bConnect API (über den vorinstallierten Connector oder
 
 Diese Docker-Umgebung liefert dir alles, was du brauchst:
 
-- **n8n** mit vorinstalliertem baramundi Connector (6 Nodes, 229 Operationen)
+- **n8n** mit vorinstalliertem baramundi Connector (6 Nodes, 236 Operationen)
 - **bConnect Mock** — eine simulierte bMS REST API mit realistischen Testdaten
 - **MCP Gateway** — 13 KI-fähige MCP-Server für Claude und andere AI Agents
 - **3 Beispiel-Workflows** als Inspiration

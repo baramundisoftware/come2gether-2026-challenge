@@ -2,8 +2,9 @@
 #
 # come2gether-2026-challenge — n8n-demo image
 #
-# n8n + the baramundi n8n Connector (vendored tarball). Self-contained:
-# builds from files inside THIS repo only — no sibling repositories.
+# n8n + the baramundi n8n Connector, installed from npm
+# (@baramundi/n8n-nodes-baramundi-management-suite, pinned by CONNECTOR_VERSION).
+# Builds from this repo plus the public npm registry — no sibling repositories.
 #
 # The bConnect Mock and the MCP Gateway are NOT bundled here; they run as
 # their own services (pulled from GHCR by docker-compose.yml). This image
@@ -14,30 +15,35 @@
 #   docker build -f docker/Dockerfile -t c2g/n8n-demo:dev .
 #
 # Build inputs (already present in the build context):
-#   ./vendor/n8n-nodes-baramundi-management-suite-*.tgz   (the connector)
 #   ./workflows/*.json                                    (example workflows)
 #   ./docker/entrypoint.sh + seed scripts
+# The connector itself comes from npm (see Stage 1).
 
 # ---------------------------------------------------------------------------
-# Stage 1: builder — resolve the connector npm package from the vendored tarball
+# Stage 1: builder — install the connector from npm
 # ---------------------------------------------------------------------------
-ARG N8N_VERSION=2.19.4
+ARG N8N_VERSION=3.5.4
+ARG CONNECTOR_VERSION=0.12.1
 ARG NODE_BUILDER_VERSION=24-alpine
 ARG ALPINE_TOOLS_VERSION=3.22
 
 FROM node:${NODE_BUILDER_VERSION} AS builder
-WORKDIR /build
-
-COPY vendor/n8n-nodes-baramundi-management-suite-*.tgz ./
+ARG CONNECTOR_VERSION
 
 WORKDIR /build/custom
-# --omit=peer + --legacy-peer-deps: skip n8n-workflow / n8n-nodes-base etc.
-# (peer deps of the connector). They are provided by the n8n runtime image,
-# and pulling them here drags in `isolated-vm` which needs Python + g++.
+# Exact version from npm; npm checks the tarball against the registry's
+# integrity hash. `npm audit signatures` then verifies the registry
+# signature and the provenance attestation (published from GitHub Actions
+# of baramundisoftware/n8n-bConnect-connector) and fails the build if
+# either is invalid.
+# --omit=peer + --legacy-peer-deps: skip n8n-workflow (the connector's only
+# peer dependency). The n8n runtime image provides it.
 RUN set -eux; \
     npm init -y >/dev/null; \
-    npm install --omit=dev --omit=peer --no-audit --no-fund --legacy-peer-deps \
-        /build/n8n-nodes-baramundi-management-suite-*.tgz
+    npm install --save-exact --omit=dev --omit=peer --no-fund --legacy-peer-deps \
+        "@baramundi/n8n-nodes-baramundi-management-suite@${CONNECTOR_VERSION}"; \
+    npm audit signatures; \
+    test "$(node -p "require('@baramundi/n8n-nodes-baramundi-management-suite/package.json').version")" = "${CONNECTOR_VERSION}"
 
 # ---------------------------------------------------------------------------
 # Stage 2: tools — fetch curl + jq from a regular Alpine image.
@@ -52,8 +58,8 @@ RUN apk add --no-cache curl jq
 FROM n8nio/n8n:${N8N_VERSION} AS runtime
 
 ARG N8N_VERSION
-ARG CONNECTOR_VERSION=0.9.1
-ARG IMAGE_VERSION=0.1.0
+ARG CONNECTOR_VERSION
+ARG IMAGE_VERSION=0.2.0
 ARG VCS_REF=unknown
 ARG BUILD_DATE
 
@@ -70,7 +76,7 @@ LABEL org.opencontainers.image.title="come2gether-2026-challenge n8n-demo" \
 
 USER root
 
-# n8n 2.x uses Docker-Hardened-Images / Alpine 3.22 — no apk, no curl,
+# n8n >=2 uses Docker-Hardened-Images / Alpine 3.22 — no apk, no curl,
 # no jq. tini is already present; libcurl + friends too. We just COPY the
 # curl + jq binaries plus jq's two private libs (libjq, libonig).
 COPY --from=tools /usr/bin/curl /usr/bin/curl

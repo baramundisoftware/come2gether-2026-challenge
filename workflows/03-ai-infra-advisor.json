@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Workflow 3: KI-Infrastruktur-Berater\n\n**Schwierigkeit:** Fortgeschritten\n**Benötigt:** Anthropic API Key\n\nClaude AI Agent analysiert die gesamte Infrastruktur über\ndrei MCP-Server und erstellt einen Gesundheitsbericht.\n\n**Ablauf:**\n1. Manual Trigger → Start per Klick\n2. AI Agent (Claude) erhält einen Analyse-Prompt\n3. Der Agent entscheidet autonom, welche MCP-Tools er nutzt:\n   - **MCP: Endpoints** (47 Tools) — Endpoint-Daten\n   - **MCP: Jobs** (24 Tools) — Job-Status\n   - **MCP: Compliance** (8 Tools) — Schwachstellen\n4. Code-Node → Agent-Antwort als HTML formatieren\n5. HTML-Node → Bericht anzeigen\n\n**Lerneffekt:** KI-Agenten, MCP-Protokoll, Tool-Use,\nautonome Entscheidungsfindung, Prompt-Engineering\n\n---\n\n**📝 Prompt an Claude** (Feld *Text* im \"AI Agent\"-Node):\n\n> Du bist ein erfahrener IT-Administrator-Assistent für\n> die baramundi Management Suite. Nutze die verfügbaren\n> MCP-Tools um folgende Analyse durchzuführen:\n>\n> 1. Liste alle verwalteten Endpoints auf — wie viele\n>    gibt es, welche Typen (Windows, Linux, Mac)?\n> 2. Gibt es Endpoints, die seit über 30 Tagen nicht\n>    mehr gesehen wurden?\n> 3. Prüfe den Status der letzten Jobs — gibt es\n>    fehlgeschlagene?\n> 4. Gibt es offene Compliance-Violations oder\n>    Schwachstellen?\n>\n> Fasse die Ergebnisse als strukturierten Infrastruktur-\n> Gesundheitsbericht zusammen. Antworte auf Deutsch.\n\n💡 Den Prompt kannst du im \"AI Agent\"-Node frei anpassen.\n\n⚠️ Ohne ANTHROPIC_API_KEY in .env wird dieser\nWorkflow nicht funktionieren.",
+        "content": "## Workflow 3: KI-Infrastruktur-Berater\n\n**Schwierigkeit:** Fortgeschritten\n**Benötigt:** Anthropic API Key\n\nClaude AI Agent analysiert die gesamte Infrastruktur über\ndrei MCP-Server und erstellt einen Gesundheitsbericht.\n\n**Ablauf:**\n1. Manual Trigger → Start per Klick\n2. AI Agent (Claude) erhält einen Analyse-Prompt\n3. Der Agent entscheidet autonom, welche MCP-Tools er nutzt:\n   - **MCP: Endpoints** (10 Tools) — Endpoint-Daten\n   - **MCP: Jobs** (20 Tools) — Job-Status\n   - **MCP: Compliance** (8 Tools) — Schwachstellen\n4. Code-Node → Agent-Antwort als HTML formatieren\n5. HTML-Node → Bericht anzeigen\n\n**Lerneffekt:** KI-Agenten, MCP-Protokoll, Tool-Use,\nautonome Entscheidungsfindung, Prompt-Engineering\n\n---\n\n**📝 Prompt an Claude** (Feld *Text* im \"AI Agent\"-Node):\n\n> Du bist ein erfahrener IT-Administrator-Assistent für\n> die baramundi Management Suite. Nutze die verfügbaren\n> MCP-Tools um folgende Analyse durchzuführen:\n>\n> 1. Liste alle verwalteten Endpoints auf — wie viele\n>    gibt es, welche Typen (Windows, Linux, Mac)?\n> 2. Gibt es Endpoints, die seit über 30 Tagen nicht\n>    mehr gesehen wurden?\n> 3. Prüfe den Status der letzten Jobs — gibt es\n>    fehlgeschlagene?\n> 4. Gibt es offene Compliance-Violations oder\n>    Schwachstellen?\n>\n> Fasse die Ergebnisse als strukturierten Infrastruktur-\n> Gesundheitsbericht zusammen. Antworte auf Deutsch.\n\n💡 Den Prompt kannst du im \"AI Agent\"-Node frei anpassen.\n\n⚠️ Ohne ANTHROPIC_API_KEY in .env wird dieser\nWorkflow nicht funktionieren.",
         "width": 600,
         "height": 900
       },
@@ -86,7 +86,7 @@
       "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
       "typeVersion": 1.2,
       "position": [460, 520],
-      "notes": "47 Endpoint-Management-Tools:\nlist_endpoints, get_endpoint, search_endpoints,\nlist_windows_endpoints, list_logical_groups, etc."
+      "notes": "10 Endpoint-Tools (nur lesend):\nlist_endpoints (Filter type, z.B. WindowsEndpoint), get_endpoint,\nlist_logical_groups, list_unmanaged_endpoints, etc."
     },
     {
       "parameters": {
@@ -103,7 +103,7 @@
       "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
       "typeVersion": 1.2,
       "position": [620, 520],
-      "notes": "24 Job-Management-Tools:\nlist_job_definitions, create_job_instance,\nstart_job_instance, list_endpoint_job_instances, etc."
+      "notes": "20 Job-Tools (nur lesend):\nlist_job_definitions, list_job_instances,\nlist_job_instances_by_endpoint, list_job_folders, etc."
     },
     {
       "parameters": {
@@ -120,7 +120,7 @@
       "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
       "typeVersion": 1.2,
       "position": [780, 520],
-      "notes": "8 Compliance-Tools:\nlist_compliance_rules, list_vulnerabilities,\nlist_detected_vulnerabilities, list_rule_violations, etc."
+      "notes": "8 Compliance-Tools (nur lesend):\nlist_vulnerabilities, list_detected_vulnerabilities,\nlist_detected_rule_violations, list_mobile_device_rules, etc."
     },
     {
       "parameters": {

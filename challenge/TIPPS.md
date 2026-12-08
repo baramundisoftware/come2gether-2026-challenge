@@ -16,7 +16,7 @@ Starte mit den vorinstallierten Workflows als Inspiration:
 
 ## baramundi Connector Nodes
 
-Der Connector bietet 6 Nodes mit insgesamt 229 Operationen:
+Der Connector bietet 6 Nodes mit insgesamt 236 Operationen:
 
 | Node | Beispiel-Operationen |
 |------|---------------------|
@@ -31,17 +31,23 @@ Der Connector bietet 6 Nodes mit insgesamt 229 Operationen:
 
 ## MCP-Server (für KI-Workflows)
 
-Der MCP Gateway stellt 13 Domänen bereit. Die wichtigsten:
+Der MCP Gateway stellt 13 Domänen bereit, alle nur **lesend** (bMS 26R1):
 
 | Pfad | Tools | Beschreibung |
 |------|-------|-------------|
-| `/endpoints/mcp` | 47 | Endpoint-Verwaltung |
-| `/jobs/mcp` | 24 | Job-Verwaltung |
-| `/compliance/mcp` | 8 | Compliance und Schwachstellen |
-| `/software/mcp` | 15 | Software-Inventar |
-| `/assets/mcp` | 22 | Asset-Verwaltung |
-| `/admin/mcp` | 33 | AD, Server, Microservices |
-| `/security/mcp` | 12 | Defense Control, BitLocker |
+| `/endpoints/mcp` | 10 | Endpoints, logische Gruppen, Wartungsfenster |
+| `/jobs/mcp` | 20 | Jobs, Job-Instanzen, Kiosk-Freigaben |
+| `/compliance/mcp` | 8 | Compliance-Verstöße und Schwachstellen |
+| `/software/mcp` | 11 | Software-Inventar und Bundles |
+| `/assets/mcp` | 15 | Asset-Verwaltung und Lager |
+| `/activedirectory/mcp` | 16 | AD-Benutzer, -Gruppen, OUs |
+| `/servermanagement/mcp` | 16 | Server, Microservices, Sicherheitsgruppen |
+| `/defensecontrol/mcp` | 10 | Defender, BitLocker, lokale Admins |
+| `/variables/mcp` | 9 | Variablen |
+| `/universaldynamicgroups/mcp` | 6 | Universal Dynamic Groups |
+| `/operatingsystems/mcp` | 5 | OS-Ordner und OS-Installationsdaten |
+| `/groups/mcp` | 2 | Gruppenmitglieder, Endpoints eines AD-Benutzers |
+| `/updatemanagement/mcp` | 2 | Update-Management |
 
 **Nutzung in n8n:** Füge einen "MCP Client Tool" Node hinzu und verbinde ihn mit
 einem "AI Agent" Node. Die URL ist `http://mcp-gateway:3001/<domain>/mcp`.

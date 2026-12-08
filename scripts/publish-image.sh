@@ -9,7 +9,7 @@
 # Registry. Tags X.Y.Z, X.Y and latest, deriving the version from ./VERSION.
 #
 # The image is built from docker/Dockerfile: n8n + the baramundi Connector
-# (vendored tarball under vendor/). Mock and gateway are NOT built here — they
+# (installed from npm, version pinned in the Dockerfile). Mock and gateway are NOT built here — they
 # are published from their own repos.
 #
 # Usage:
@@ -91,11 +91,11 @@ if [ "${TAG_LATEST}" -eq 1 ]; then
   TAG_LIST="${TAG_LIST}, ${IMAGE}:latest"
 fi
 
-# Connector version derived from the vendored tarball filename, so the OCI
-# label always matches what actually ships in the image.
-CONNECTOR_TGZ="$(ls vendor/n8n-nodes-baramundi-management-suite-*.tgz 2>/dev/null | head -n1)"
-[ -n "${CONNECTOR_TGZ}" ] || die "no vendored connector tarball under vendor/"
-CONNECTOR_VERSION="$(basename "${CONNECTOR_TGZ}" | sed -E 's/^n8n-nodes-baramundi-management-suite-(.+)\.tgz$/\1/')"
+# Connector version from the Dockerfile's CONNECTOR_VERSION default: the
+# build installs exactly that version from npm, so the OCI label matches
+# what ships in the image.
+CONNECTOR_VERSION="$(sed -nE 's/^ARG CONNECTOR_VERSION=([^[:space:]]+).*/\1/p' "${DOCKERFILE}" | head -n1)"
+[ -n "${CONNECTOR_VERSION}" ] || die "no 'ARG CONNECTOR_VERSION=<version>' in ${DOCKERFILE}"
 
 REVISION="$(git rev-parse HEAD 2>/dev/null || echo unknown)"
 CREATED="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -104,7 +104,7 @@ CREATED="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 log "come2gether n8n-demo image publish"
 echo "  image      : ${IMAGE}"
 echo "  version    : ${VERSION}"
-echo "  connector  : ${CONNECTOR_VERSION}  (${CONNECTOR_TGZ})"
+echo "  connector  : ${CONNECTOR_VERSION}  (npm: @baramundi/n8n-nodes-baramundi-management-suite)"
 echo "  dockerfile : ${DOCKERFILE}"
 echo "  platforms  : ${PLATFORMS}"
 echo "  tags       : ${TAG_LIST}"

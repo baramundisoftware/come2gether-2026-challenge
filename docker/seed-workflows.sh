@@ -41,10 +41,13 @@ warn() { echo "[seed-workflows] WARNING: $*" >&2; }
 mkdir -p "${MARKER_DIR}"
 
 # Collect existing workflow names (one per line) for dedupe-by-name.
-# `n8n list:workflow` (n8n 1.x) prints `id|name|active` rows after a header.
+# `n8n list:workflow` prints `id|name` rows (no header since n8n 2.x; it
+# may be mixed with log lines). Take every line that has an `id|` column
+# instead of skipping a first "header" row, which dropped the first
+# workflow and re-imported it on every restart.
 existing_names() {
   n8n list:workflow 2>/dev/null \
-    | awk -F'|' 'NR > 1 {
+    | awk -F'|' 'NF >= 2 && $1 !~ /[[:space:]]/ {
                    sub(/^ +/, "", $2); sub(/ +$/, "", $2);
                    if ($2 != "") print $2
                  }'

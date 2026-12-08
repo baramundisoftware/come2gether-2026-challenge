@@ -3,9 +3,16 @@
 
 # n8n API Key (wird beim Seeding erzeugt)
 export N8N_API_KEY="${N8N_API_KEY:-}"
-export N8N_URL="http://localhost:5678"
-export MOCK_URL="http://localhost:3433"
-export GATEWAY_URL="http://localhost:3001"
+# Ueberschreibbar, z.B. wenn die Host-Ports per *_HOST_PORT verlegt sind.
+export N8N_URL="${N8N_URL:-http://localhost:${N8N_HOST_PORT:-5678}}"
+export MOCK_URL="${MOCK_URL:-http://localhost:${MOCK_HOST_PORT:-3433}}"
+export GATEWAY_URL="${GATEWAY_URL:-http://localhost:${GATEWAY_HOST_PORT:-3001}}"
+
+# Compose V2 (`docker compose`) oder V1 (`docker-compose`)
+if [ -z "${COMPOSE:-}" ]; then
+  if docker compose version >/dev/null 2>&1; then COMPOSE="docker compose"; else COMPOSE="docker-compose"; fi
+fi
+export COMPOSE
 
 # Wartet bis ein Container healthy ist (max $2 Sekunden)
 wait_for_healthy() {
@@ -107,4 +114,32 @@ mcp_call() {
   curl -fsS -X POST "${GATEWAY_URL}/${domain}/mcp" \
     -H "Content-Type: application/json" \
     -d "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"${method}\",\"params\":${params}}"
+}
+
+# Ein MCP-Request (JSON-RPC) an eine Gateway-Domain; gibt das JSON-Ergebnis aus.
+# Der Gateway arbeitet zustandslos: kein initialize/Session noetig.
+#   mcp_request <domain> <method> [params-json]
+mcp_request() {
+  local domain="$1" method="$2" params="${3:-}"
+  [ -n "$params" ] || params='{}'
+  if [ "$method" = "initialize" ]; then
+    params='{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"bats","version":"1.0"}}'
+  fi
+  curl -fsS -X POST "${GATEWAY_URL}/${domain}/mcp" \
+    -H "Content-Type: application/json" \
+    -H "Accept: application/json, text/event-stream" \
+    -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"${method}\",\"params\":${params}}" \
+    | sed -n 's/^data: //p; /^{/p' | head -n1
+}
+
+# Namen aller Tools einer Gateway-Domain, einer pro Zeile.
+mcp_tool_names() {
+  mcp_request "$1" tools/list | jq -r '.result.tools[].name'
+}
+
+# Fuehrt einen Workflow ueber die n8n-CLI im Container aus und gibt das
+# Ergebnis-JSON aus. Eigener Task-Broker-Port, da der laufende n8n 5679 belegt.
+n8n_execute() {
+  docker exec -e N8N_RUNNERS_BROKER_PORT=5690 c2g-n8n \
+    n8n execute --id "$1" --rawOutput 2>/dev/null | sed -n '/^{/,$p'
 }
