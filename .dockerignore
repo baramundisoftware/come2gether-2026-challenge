@@ -1,5 +1,5 @@
-# Keep the n8n-demo build context small — only vendor/, workflows/ and
-# docker/ are needed by docker/Dockerfile.
+# Keep the n8n-demo build context small — only workflows/ and docker/ are
+# needed by docker/Dockerfile (the connector comes from npm).
 .git
 .github
 n8n_data

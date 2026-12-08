@@ -59,7 +59,7 @@ case "${setup_status}" in
                       -c "${COOKIE_FILE}" \
                       -X POST -H 'content-type: application/json' \
                       -d "$(jq -n --arg e "${EMAIL}" --arg p "${PASSWORD}" \
-                                '{email:$e,password:$p}')" \
+                                '{emailOrLdapLoginId:$e,email:$e,password:$p}')" \
                       "${HOST}/rest/login")"
     [ "${login_status}" = "200" ] || {
       log "ERROR: /rest/login returned HTTP ${login_status}"

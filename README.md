@@ -19,10 +19,17 @@ Dieses Repo liefert eine schlüsselfertige Test-Umgebung mit allem was du brauch
 
 Dieses Repo liefert eine schlüsselfertige Docker-Umgebung mit folgenden Komponenten:
 
-- **n8n** mit vorinstalliertem baramundi Connector (6 Nodes, 229 Operationen)
+- **n8n** mit vorinstalliertem baramundi Connector (6 Nodes, 236 Operationen)
 - **bConnect Mock** (simulierte bMS REST API mit realistischen Testdaten)
 - **MCP Gateway** (13 KI-fähige MCP-Server für Claude und andere AI Agents)
 - **3 Beispiel-Workflows** als Inspiration und Startpunkt
+
+| Komponente | Version | Quelle |
+|------------|---------|--------|
+| n8n | 3.5.4 | `n8nio/n8n` (Basis des n8n-Images) |
+| baramundi Connector | 0.12.1 | npm: [`@baramundi/n8n-nodes-baramundi-management-suite`](https://www.npmjs.com/package/@baramundi/n8n-nodes-baramundi-management-suite) |
+| bConnect Mock | 0.13.0 | `ghcr.io/baramundisoftware/bconnect-mock` (npm: `@baramundi/bconnect-mock`) |
+| MCP Gateway | 26.2.0 | `ghcr.io/baramundisoftware/bconnect-mcp-gateway` (npm: `@baramundi/bconnect-mcp`) |
 
 ## Quick Start
 
@@ -100,9 +107,10 @@ alles nativ. Der baramundi Connector ist im n8n-Image bereits installiert; du
 musst nichts bauen.
 
 **Für die Challenge brauchst du diesen Abschnitt nicht.** Wer das n8n-Image
-anpassen will (z. B. anderer Connector), kann es selbst bauen — dieses Repo ist
-dafür eigenständig: der Connector liegt als Tarball unter [`vendor/`](vendor/),
-das Dockerfile unter [`docker/`](docker/).
+anpassen will (z. B. andere Connector-Version), kann es selbst bauen: das
+Dockerfile unter [`docker/`](docker/) installiert den Connector in der dort
+festgelegten Version (`CONNECTOR_VERSION`) von npm und prüft dabei Signatur und
+Provenance des Pakets.
 
 ```bash
 make build      # baut das n8n-Image lokal und überschreibt das gezogene
@@ -148,9 +156,11 @@ bedingte Logik (IF-Node), praxisnahe IT-Compliance
 **Trigger:** Manuell | **Nodes:** 8 (+ 2 Sticky Notes) | **Braucht:** Anthropic API Key
 
 Claude AI Agent mit drei MCP-Server-Anbindungen:
-- **MCP: Endpoints** — 47 Tools für Endpoint-Verwaltung
-- **MCP: Jobs** — 24 Tools für Job-Management
+- **MCP: Endpoints** — 10 Tools für Endpoints und logische Gruppen
+- **MCP: Jobs** — 20 Tools für Jobs, Job-Instanzen und Kiosk-Freigaben
 - **MCP: Compliance** — 8 Tools für Compliance und Schwachstellen
+
+Der Gateway bietet nur **lesende** Tools an — der Agent kann nichts verändern.
 
 Der Agent entscheidet autonom, welche Tools er aufruft, und erzeugt
 einen strukturierten Infrastruktur-Gesundheitsbericht.
@@ -215,7 +225,7 @@ come2gether-2026-challenge/
 ├── .env.example                       # Konfigurations-Vorlage
 ├── Makefile                           # build (n8n lokal), pull, test, clean
 ├── LICENSE                            # MIT-Lizenz
-├── VERSION                            # Version des n8n-Images
+├── VERSION                            # Version des n8n-Images (0.2.0)
 │
 ├── workflows/
 │   ├── 01-endpoint-overview.json      # Einfach: Endpoint-HTML-Übersicht
@@ -223,10 +233,8 @@ come2gether-2026-challenge/
 │   └── 03-ai-infra-advisor.json       # KI: Claude + 3 MCP Server
 │
 ├── docker/                            # Self-contained n8n-Image-Build
-│   ├── Dockerfile                     # n8n + baramundi Connector (ohne Mock)
+│   ├── Dockerfile                     # n8n + baramundi Connector von npm (ohne Mock)
 │   └── *.sh                           # Entrypoint + Seed-Skripte
-│
-├── vendor/                            # Eingebundener Connector-Tarball (0.9.1)
 │
 ├── challenge/
 │   ├── AUFGABE.md                     # Aufgabenstellung
@@ -244,17 +252,33 @@ come2gether-2026-challenge/
 │   ├── baramundi-logo.svg             # Logo für HTML-Reports
 │   └── styles.css                     # baramundi CSS-Farbschema
 │
-└── tests/                             # BATS-Testsuite (45 Tests)
+└── tests/                             # BATS-Testsuite (61 Tests)
     ├── lint.sh                        # Statische Analyse + Security
     ├── smoke.bats                     # Container-Startup (11 Tests)
     ├── workflow-01.bats               # Workflow 1 Struktur (8 Tests)
-    ├── workflow-02.bats               # Workflow 2 Struktur (9 Tests)
+    ├── workflow-02.bats               # Workflow 2 Struktur (8 Tests)
     ├── workflow-03.bats               # Workflow 3 Struktur (9 Tests)
-    ├── mcp-gateway.bats               # MCP Gateway (3 Tests)
+    ├── workflow-run.bats              # Workflow 1+2 in n8n ausführen (7 Tests)
+    ├── mcp-gateway.bats               # MCP Gateway inkl. Tool-Aufrufe (13 Tests)
     ├── switch-target.bats             # Mock/Real Umschaltung (5 Tests)
     └── helpers/
         └── setup.bash                 # BATS-Hilfsfunktionen
 ```
+
+## Auf eine neue Version aktualisieren
+
+```bash
+git pull
+docker compose pull
+docker compose up -d
+```
+
+Deine eigenen Workflows und Credentials bleiben erhalten. Die mitgelieferten
+Beispiel-Workflows werden aber **nicht** überschrieben — wer deren neue Fassung
+will, löscht in n8n die Workflows „Challenge 01/02/03" und startet n8n neu
+(`docker compose restart n8n`); fehlende Beispiel-Workflows werden beim Start
+neu angelegt. Alles komplett zurücksetzen (löscht auch eigene Workflows!):
+`docker compose down -v && docker compose up -d`.
 
 ## Fehlerbehebung
 
@@ -286,8 +310,11 @@ docker compose up -d
 - Bei Problemen: `docker compose down -v && docker compose up -d` (Volumes zurücksetzen)
 
 **MCP-Tools nicht verfügbar?**
-- Gateway-Health prüfen: http://localhost:3001/health im Browser öffnen
+- Gateway-Health prüfen: http://localhost:3001/health im Browser öffnen (Antwort `{"status":"ok"}`)
 - MCP-URLs in n8n müssen `http://mcp-gateway:3001/...` sein (Docker-Netzwerk)
+- `403 Forbidden`: Der Gateway antwortet nur unter `localhost` und den Namen in
+  `MCP_GATEWAY_ALLOWED_HOSTS` (Default in der `docker-compose.yml`: `mcp-gateway`).
+  Wer ihn unter einem anderen Namen erreicht, trägt diesen dort zusätzlich ein.
 
 **Windows: Ports blockiert?**
 - Stelle sicher, dass die Ports 3433, 3001 und 5678 frei sind

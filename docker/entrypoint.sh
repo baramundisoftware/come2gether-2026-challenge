@@ -55,6 +55,10 @@ echo "[entrypoint] n8n will target BCONNECT_BASE_URL=${BCONNECT_BASE_URL:-<unset
 # --- first-boot: seed the default bConnect credential (REQ-IMG-004 / P2.6) -
 # Idempotent: a marker file under /home/node/.n8n/ short-circuits on restart.
 # Runs synchronously before n8n starts so we don't race n8n on DB migrations.
+# n8n >=3 keeps its data encryption keys in the database, and only
+# `n8n start` creates them: on a fresh volume the import fails with
+# "No active encryption key found". In that case the import is retried in the
+# background once n8n is healthy (see seed_credential_after_start).
 seed_default_credential() {
   marker="/home/node/.n8n/.credential-seeded"
   if [ -f "${marker}" ]; then
@@ -91,14 +95,46 @@ seed_default_credential() {
      && n8n import:credentials --input="${tmp}"; then
     touch "${marker}"
     echo "[entrypoint] Default credential seeded"
-  else
-    echo "[entrypoint] WARNING: credential seed failed; container will start without it" >&2
+    rm -f "${tmp}"
+    return 0
   fi
 
   rm -f "${tmp}"
+  return 1
 }
 
-seed_default_credential
+# Retry the credential seed after n8n has started (and created its
+# encryption keys). Runs in the background; n8n keeps running if it fails.
+# /healthz can answer before n8n has finished creating its keys, so a failed
+# import is retried a few times.
+seed_credential_after_start() {
+  i=0
+  attempts=0
+  while [ "${i}" -lt 120 ]; do
+    if curl -fsS -o /dev/null "http://127.0.0.1:${N8N_PORT:-5678}/healthz" 2>/dev/null; then
+      if seed_default_credential; then
+        return 0
+      fi
+      attempts=$((attempts + 1))
+      if [ "${attempts}" -ge 5 ]; then
+        echo "[entrypoint] WARNING: credential seed failed after n8n start; n8n runs without it" >&2
+        return 1
+      fi
+      sleep 5
+    else
+      sleep 2
+    fi
+    i=$((i + 1))
+  done
+  echo "[entrypoint] WARNING: n8n not ready in time; credential not seeded" >&2
+  return 1
+}
+
+credential_seed_deferred=false
+if ! seed_default_credential; then
+  echo "[entrypoint] Credential seed deferred until n8n has started (fresh database)"
+  credential_seed_deferred=true
+fi
 
 # --- first-boot: seed the bundled example workflows (REQ-IMG-005 / P3.5) ---
 # Skippable via SEED_WORKFLOWS=false. The seed script itself is idempotent
@@ -114,5 +150,9 @@ fi
 # --- exec n8n -------------------------------------------------------------
 # `exec` replaces this script with the n8n process; tini -g still receives
 # signals as PID 1 and forwards them to the whole group (mock + n8n).
+if [ "${credential_seed_deferred}" = "true" ]; then
+  seed_credential_after_start &
+fi
+
 echo "[entrypoint] Starting n8n"
 exec n8n "$@"

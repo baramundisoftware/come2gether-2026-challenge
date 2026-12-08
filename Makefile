@@ -1,7 +1,7 @@
 # come2gether-2026-challenge — Makefile
 #
 # Selbstständig: das n8n-Image wird lokal aus diesem Repo gebaut
-# (docker/Dockerfile + vendor/-Connector). Mock und MCP-Gateway kommen
+# (docker/Dockerfile, Connector von npm). Mock und MCP-Gateway kommen
 # als fertige Images aus der GHCR (siehe docker-compose.yml).
 
 # ── Compose-Kommando (V1 oder V2) ─────────────────────────
@@ -54,9 +54,10 @@ test-smoke: ## Container-Startup + Healthchecks
 	$(COMPOSE) up -d
 	bats tests/smoke.bats
 
-test-workflows: ## Workflow 1+2 ausfuehren und pruefen
+test-workflows: ## Workflow 1+2 pruefen und in n8n ausfuehren
 	bats tests/workflow-01.bats
 	bats tests/workflow-02.bats
+	bats tests/workflow-run.bats
 
 test-mcp: ## MCP Gateway Erreichbarkeit + Tools
 	bats tests/mcp-gateway.bats
